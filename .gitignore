@@ -1,6 +1,6 @@
 __pycache__/
 .env
-# IPinfo data: download separately, then build the index with ipdb.py
 ipinfo_lite.json
 ipinfo_lite.db
 *.db.tmp
+.venv/

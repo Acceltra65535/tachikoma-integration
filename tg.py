@@ -91,11 +91,9 @@ def build_result(ip, db):
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Send usage help when /start or /help is issued."""
     username = context.bot.username
-    info = context.bot_data["db"].info
     await update.effective_message.reply_text(
         f"在任意聊天的輸入框裡輸入 @{username} 加一個 IPv4 或 IPv6 地址，"
-        f"例如 @{username} 1.1.1.1，即可查詢該地址的 ASN、AS 名稱和地域信息。\n\n"
-        f"數據來源: IPinfo Lite (數據文件日期 {info.get('source_mtime', '未知')})"
+        f"例如 @{username} 1.1.1.1，即可查詢該地址的 ASN、AS 名稱和地域信息。"
     )
 
 

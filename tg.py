@@ -3,7 +3,6 @@ import logging
 import os
 import sys
 from html import escape
-from uuid import uuid4
 
 from telegram import (
     InlineQueryResultArticle,
@@ -32,7 +31,7 @@ CACHE_TIME = 300
 
 # Shown above the (empty) results while the query isn't a valid address yet;
 # tapping it opens a private chat with the bot and sends /start.
-HELP_BUTTON = InlineQueryResultsButton(text="输入 IPv4 或 IPv6 地址查询 ASN 与地域", start_parameter="help")
+HELP_BUTTON = InlineQueryResultsButton(text="輸入 IPv4 或 IPv6 地址查詢 ASN 與地域", start_parameter="help")
 
 
 def flag(country_code):
@@ -49,11 +48,11 @@ def build_result(ip, db):
 
     if record is None:
         if ip.is_global:
-            title = "数据库中没有该地址的记录"
+            title = "數據庫中沒有該地址的記錄"
         else:
-            title = "私有 / 保留地址，无公网归属信息"
+            title = "私有 / 保留地址，無公網歸屬信息"
         return InlineQueryResultArticle(
-            id=str(uuid4()),
+            id=ip_text,
             title=f"{ip_text} · {title}",
             input_message_content=InputTextMessageContent(
                 f"<b>IP</b>: <code>{escape(ip_text)}</code>\n{escape(title)}",
@@ -64,25 +63,25 @@ def build_result(ip, db):
     if record.asn:
         as_text = f"{record.asn} {record.as_name or ''}".strip()
     else:
-        as_text = "无 ASN"
+        as_text = "無 ASN"
     country = f"{flag(record.country_code)} {record.country} ({record.country_code})".strip()
     continent = f"{record.continent} ({record.continent_code})"
 
     lines = [
         f"<b>IP</b>: <code>{escape(ip_text)}</code>",
-        f"<b>网段</b>: <code>{escape(record.network)}</code>",
-        f"<b>ASN</b>: {escape(record.asn or '无')}",
-        f"<b>AS 名称</b>: {escape(record.as_name or '无')}",
+        f"<b>網段</b>: <code>{escape(record.network)}</code>",
+        f"<b>ASN</b>: {escape(record.asn or '無')}",
+        f"<b>AS 名稱</b>: {escape(record.as_name or '無')}",
     ]
     if record.as_domain:
-        lines.append(f"<b>AS 域名</b>: {escape(record.as_domain)}")
+        lines.append(f"<b>ASN Domain</b>: {escape(record.as_domain)}")
     lines += [
-        f"<b>国家/地区</b>: {escape(country)}",
+        f"<b>國家/地區</b>: {escape(country)}",
         f"<b>大洲</b>: {escape(continent)}",
     ]
 
     return InlineQueryResultArticle(
-        id=str(uuid4()),
+        id=ip_text,
         title=f"{ip_text} · {as_text}",
         description=f"{country} · {record.continent}",
         input_message_content=InputTextMessageContent("\n".join(lines), parse_mode=ParseMode.HTML),
@@ -94,9 +93,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     username = context.bot.username
     info = context.bot_data["db"].info
     await update.effective_message.reply_text(
-        f"在任意聊天的输入框里输入 @{username} 加一个 IPv4 或 IPv6 地址，"
-        f"例如 @{username} 1.1.1.1，即可查询该地址的 ASN、AS 名称和地域信息。\n\n"
-        f"数据来源: IPinfo Lite (数据文件日期 {info.get('source_mtime', '未知')})"
+        f"在任意聊天的輸入框裡輸入 @{username} 加一個 IPv4 或 IPv6 地址，"
+        f"例如 @{username} 1.1.1.1，即可查詢該地址的 ASN、AS 名稱和地域信息。\n\n"
+        f"數據來源: IPinfo Lite (數據文件日期 {info.get('source_mtime', '未知')})"
     )
 
 

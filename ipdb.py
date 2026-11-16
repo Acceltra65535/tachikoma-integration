@@ -143,6 +143,7 @@ class IPDatabase:
             )
         # Read-only: a rebuild replaces the file via os.replace, never writes in place.
         self.conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        self.conn.execute("PRAGMA mmap_size=268435456")
         self.info = dict(self.conn.execute("SELECT key, value FROM info"))
 
     def lookup(self, ip):

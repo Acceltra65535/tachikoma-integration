@@ -1,0 +1,11 @@
+services:
+  ipbot:
+    build: .
+    container_name: tg-ip-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - IPDB_PATH=/data/ipinfo_lite.db
+    volumes:
+      - ./ipinfo_lite.db:/data/ipinfo_lite.db:ro

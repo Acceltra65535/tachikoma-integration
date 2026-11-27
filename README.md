@@ -1,146 +1,102 @@
-# 🤖 Telegram OAuth Auth Bot
+# Telegram IP 查询机器人
 
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+这个机器人通过 Telegram Inline Mode 查询 IPv4 和 IPv6 地址的 ASN 与地域信息。它从本地 SQLite 数据库读取 IP 网段，不提供 OAuth 登录、JWT 或 HTTP API。
 
-一个轻量、安全且易于集成的 **Telegram Bot 身份验证与 OAuth 登录系统**。支持通过 Telegram 进行无密码登录验证、用户授权请求以及第三方系统（如 Web / App）的身份对接。
+## 功能
 
----
+- 查询 IP 所属网段、ASN、AS 名称、国家或地区和大洲。
+- 支持 IPv4、IPv6 和 IPv4 映射 IPv6 地址。
+- 使用 SQLite 只读数据库，构建数据时先写入临时文件，再替换数据库文件。
+- 通过 Telegram 长轮询接收消息。
 
-## ✨ 核心特性
+## 项目结构
 
-* 🔐 **安全校验**：基于 Telegram 官方标准校验机制（HMAC-SHA-256）防篡改。
-* 🚀 **即插即用**：轻松集成到现有 Web / Mobile 项目作为第三方登录方式。
-* 📲 **双向授权流程**：
-  * **Web 登录 Widget**：通过 Telegram 官方 Login Widget 一键登录。
-  * **Bot 智能交互**：支持通过 Bot 发送一次性登录验证指令（One-Time Login Request）。
-* 🛡️ **JWT 支持**：验证成功后自动签发 JWT Token，方便前端进行状态持久化。
-* 🌐 **多端适配**：支持 Webhook 或长轮询（Long Polling）模式。
-
----
-
-## 🛠️ 技术栈
-
-* **语言/框架**：[如：Node.js / Python FastAPI / Go]
-* **Telegram SDK**：[如：Telegraf / python-telegram-bot / Telebot]
-* **认证标准**：Telegram Login / OAuth 2.0 / JWT
-
----
-
-## 🚀 快速开始
-
-### 1. 前置准备
-
-在启动项目之前，你需要先在 Telegram 中创建一个 Bot：
-
-1. 打开 Telegram 并搜索 [@BotFather](https://t.me/BotFather)。
-2. 发送 `/newbot` 指令，按照提示创建一个新的机器人，获取 **Bot Token**。
-3. 如果需要使用 Telegram Web Login 功能，请向 BotFather 发送 `/setdomain` 并关联你的域名。
-
----
-
-### 2. 本地安装
-
-克隆仓库并安装依赖：
-
-```bash
-# 克隆项目
-git clone [https://github.com/your-username/your-repo-name.git](https://github.com/your-username/your-repo-name.git)
-cd your-repo-name
-
-# 安装依赖 (以 Node.js 为例)
-npm install
+```text
+.
+├── tg.py              Telegram Bot 入口和消息处理
+├── ipdb.py            JSONL 数据库构建器和 IP 查询接口
+├── requirements.txt   Python 运行依赖
+├── Dockerfile         容器构建配置
+├── docker-compose.yml 容器启动配置
+├── ipinfo_lite.json   本地 JSONL 数据源，不提交到 Git
+└── ipinfo_lite.db     本地 SQLite 数据库，不提交到 Git
 ```
 
----
+## 准备数据
 
-### 3. 环境配置
+仓库不包含 IP 数据文件。准备名为 `ipinfo_lite.json` 的 JSONL 文件，每行包含一个网段及其地域或 ASN 字段。例如：
 
-在项目根目录下创建 `.env` 文件，填充以下变量：
+```json
+{"network":"1.0.0.0/24","country":"Australia","country_code":"AU","continent":"Oceania","continent_code":"OC","asn":"AS13335","as_name":"Cloudflare, Inc.","as_domain":"cloudflare.com"}
+```
+
+将文件放在项目根目录，然后运行：
+
+```sh
+python3 ipdb.py ipinfo_lite.json ipinfo_lite.db
+```
+
+构建器会检查网段格式和重叠情况。构建失败时不会替换现有数据库。更新数据后重新构建数据库，并重启机器人以加载新文件。
+
+## 本地运行
+
+容器使用 Python 3.12。使用相同版本运行本地命令：
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+在 Telegram 中创建机器人并启用 Inline Mode。将 Bot Token 设置为环境变量，然后启动机器人：
+
+```sh
+export TELEGRAM_BOT_TOKEN="替换为你的 Bot Token"
+python tg.py
+```
+
+机器人默认从项目根目录读取 `ipinfo_lite.db`。如需使用其他路径，设置 `IPDB_PATH`：
+
+```sh
+export IPDB_PATH="/path/to/ipinfo_lite.db"
+```
+
+## Docker Compose 部署
+
+在项目根目录创建 `.env` 文件，并写入 Bot Token：
 
 ```env
-# 服务端口
-PORT=3000
-
-# Telegram Bot 配置
-TELEGRAM_BOT_TOKEN=123456789:ABCdefGHIjklMNOpqrsTUVwxyZ
-TELEGRAM_BOT_USERNAME=your_bot_username
-
-# 安全配置
-JWT_SECRET=your_super_secret_jwt_key
-ALLOWED_ORIGINS=http://localhost:3000,[https://yourdomain.com](https://yourdomain.com)
+TELEGRAM_BOT_TOKEN=替换为你的 Bot Token
 ```
 
----
+确认 `ipinfo_lite.db` 已存在，再构建并启动容器：
 
-### 4. 启动项目
-
-```bash
-# 开发模式
-npm run dev
-
-# 生产模式
-npm start
+```sh
+docker compose up --build -d
+docker compose logs -f ipbot
 ```
 
----
+Compose 将数据库以只读方式挂载到容器的 `/data/ipinfo_lite.db`。容器以非 root 用户运行。更新数据库后运行 `docker compose restart ipbot`，让机器人重新打开数据库。
 
-## 🔄 认证流程
+## 使用机器人
 
-```
-[ 用户 / 前端 ] --(1) 发起登录请求 --> [ 本服务 API / Bot ]
-                                            |
-[ 用户 ] <--(2) 在 Telegram 中确认授权 ------+
-    |
-    +--(3) 发送加密验证数据 --> [ 本服务 Backend ]
-                                     |
-                             (4) 校验数据合法性 (HMAC-SHA-256)
-                                     |
-[ 用户 ] <--(5) 返回 JWT / Session --+
+在任意聊天的输入框中输入机器人的用户名和 IP 地址：
+
+```text
+@你的机器人用户名 1.1.1.1
 ```
 
-1. **前端交互**：用户点击“使用 Telegram 登录”或向 Bot 发送登录请求。
-2. **身份授权**：Telegram 弹出授权确认窗口或 Bot 向用户发送确认按钮。
-3. **哈希签名校验**：后端接收 Telegram 返回的字段（`id`, `first_name`, `hash` 等），使用 `BOT_TOKEN` 计算 SHA-256 哈希值比对，确保数据未被伪造。
-4. **颁发凭证**：校验通过后注册或登录用户，并向客户端返回 JWT。
+选择查询结果后，Telegram 会把 IP、网段、ASN 和地域信息发送到当前聊天。机器人不会查询无效输入；私有或保留地址通常没有公开网络归属信息。
 
----
+## 运行配置
 
-## 📖 API 接口说明
+| 变量 | 必需 | 默认值 | 用途 |
+| --- | --- | --- | --- |
+| `TELEGRAM_BOT_TOKEN` | 是 | 无 | Telegram Bot Token |
+| `IPDB_PATH` | 否 | 项目根目录下的 `ipinfo_lite.db` | SQLite 数据库路径 |
 
-### 1. Telegram 数据校验 & 登录
-* **URL**: `/api/auth/telegram`
-* **Method**: `POST`
-* **请求体 (Body)**:
-  ```json
-  {
-    "id": 123456789,
-    "first_name": "John",
-    "username": "john_doe",
-    "auth_date": 1672531199,
-    "hash": "c1f7a7..."
-  }
-  ```
-* **响应示例**:
-  ```json
-  {
-    "code": 200,
-    "message": "Auth successful",
-    "data": {
-      "token": "eyJhbGciOiJIUzI1NiIsIn...",
-      "user": {
-        "telegramId": 123456789,
-        "username": "john_doe"
-      }
-    }
-  }
-  ```
+## 数据与隐私
 
----
+机器人根据用户提交的 IP 查询本地数据库。数据库不会因查询而修改。Telegram Bot API 仍会接收机器人所需处理的 Telegram 更新。
 
-## 🛡️ 安全性说明
-
-* **防重放攻击**：服务端会自动校验 `auth_date` 时间戳，超过设定时效（默认 86400 秒）的请求将被拦截。
-* **密钥保护**：切勿将 `TELEGRAM_BOT_TOKEN` 和 `JWT_SECRET` 泄露提交到版本控制系统中。
-
----
+IP 数据文件和 `.env` 不应提交到版本控制。仓库的 `.gitignore` 已忽略这些文件。

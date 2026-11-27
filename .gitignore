@@ -4,3 +4,4 @@ ipinfo_lite.json
 ipinfo_lite.db
 *.db.tmp
 .venv/
+.agents

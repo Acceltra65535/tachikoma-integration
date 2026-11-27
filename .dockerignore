@@ -4,10 +4,6 @@ __pycache__
 *.pyc
 .venv
 .env
-IBJts
-META-INF
-ibkr.py
-test.py
 ipinfo_lite.json
 ipinfo_lite.db
 *.db.tmp

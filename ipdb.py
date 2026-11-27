@@ -80,6 +80,12 @@ def build(json_path, db_path):
                 except (ValueError, KeyError) as e:
                     raise ValueError(f"{json_path}:{lineno}: {e}") from e
 
+                country_code = row.get("country_code")
+                if not isinstance(country_code, str) or not country_code.strip():
+                    raise ValueError(
+                        f"{json_path}:{lineno}: country_code must be a non-empty string"
+                    )
+
                 meta = tuple(row.get(k) for k in META_FIELDS)
                 meta_id = meta_ids.get(meta)
                 if meta_id is None:

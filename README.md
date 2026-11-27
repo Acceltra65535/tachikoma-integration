@@ -24,7 +24,7 @@
 
 ## 准备数据
 
-仓库不包含 IP 数据文件。准备名为 `ipinfo_lite.json` 的 JSONL 文件，每行包含一个网段及其地域或 ASN 字段。例如：
+仓库不包含 IP 数据文件。准备名为 `ipinfo_lite.json` 的 JSONL 文件。每行必须包含 `network` 和非空字符串 `country_code`。其他地域和 ASN 字段可按数据源提供。例如：
 
 ```json
 {"network":"1.0.0.0/24","country":"Australia","country_code":"AU","continent":"Oceania","continent_code":"OC","asn":"AS13335","as_name":"Cloudflare, Inc.","as_domain":"cloudflare.com"}
